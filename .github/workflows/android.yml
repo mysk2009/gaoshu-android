@@ -54,11 +54,21 @@ jobs:
           sha256sum dist/GaoshuTiku-2.0.apk
           stat --printf='APK bytes: %s\n' dist/GaoshuTiku-2.0.apk
 
+      - name: Verify APK metadata and signature
+        run: |
+          AAPT="$ANDROID_HOME/build-tools/34.0.0/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          "$AAPT" dump badging dist/GaoshuTiku-2.0.apk | tee dist/apk-badging.txt
+          "$APKSIGNER" verify --verbose --print-certs dist/GaoshuTiku-2.0.apk | tee dist/apk-signature.txt
+
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: GaoshuTiku-2.0
-          path: dist/GaoshuTiku-2.0.apk
+          path: |
+            dist/GaoshuTiku-2.0.apk
+            dist/apk-badging.txt
+            dist/apk-signature.txt
           if-no-files-found: error
 
       - name: Publish to gaoshu-download release
