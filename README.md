@@ -1,8 +1,13 @@
-# 楂樻暟棰樺簱 Android WebView 澹?
-杩欐槸涓€涓彧璐熻矗鎵胯浇鐜版湁 PWA 鐨?Android WebView 澹筹細
+# 高数题库 Android WebView 壳
 
-- 棣栭〉锛歚https://gaoshu-mobile.onrender.com`
-- 搴旂敤鍚嶏細`楂樻暟棰樺簱`
-- 鍖呭悕锛歚com.mysk2009.gaoshutiku`
-- 鐗堟湰锛歚2.0`锛坄versionCode` 20锛?- 鏈€浣庣郴缁燂細Android 7.0锛圓PI 24锛?- 鐩爣绯荤粺锛欰ndroid 14锛圓PI 34锛?
-APK 鐢?GitHub Actions 鏋勫缓銆傛瀯寤轰骇鐗╀娇鐢?Android debug 绛惧悕锛岄€傚悎浣滅洿鎺ュ畨瑁呮祴璇曘€?
+这是一个只负责承载现有 PWA 的 Android WebView 壳：
+
+- 首页：`https://gaoshu-mobile.onrender.com`
+- 应用名：`高数题库`
+- 包名：`com.mysk2009.gaoshutiku`
+- 版本：`2.0`（`versionCode` 20）
+- 最低系统：Android 7.0（API 24）
+- 目标系统：Android 14（API 34）
+
+APK 由 GitHub Actions 构建。构建产物使用 Android debug 签名，适合作直接安装测试。
+

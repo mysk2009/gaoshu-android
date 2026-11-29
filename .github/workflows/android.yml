@@ -1,0 +1,79 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and publish APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android command-line tools
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build release APK with debug signing
+        run: gradle --no-daemon :app:assembleRelease
+
+      - name: Prepare APK artifact
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/GaoshuTiku-2.0.apk
+          sha256sum dist/GaoshuTiku-2.0.apk
+          stat --printf='APK bytes: %s\n' dist/GaoshuTiku-2.0.apk
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GaoshuTiku-2.0
+          path: dist/GaoshuTiku-2.0.apk
+          if-no-files-found: error
+
+      - name: Publish to gaoshu-download release
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: mysk2009/gaoshu-download
+          token: ${{ secrets.RELEASE_TOKEN }}
+          tag_name: v2.0-android
+          name: 高数题库 Android 2.0
+          body: |
+            高数题库 Android WebView 壳 2.0。
+
+            - 包名：`com.mysk2009.gaoshutiku`
+            - 最低系统：Android 7.0（API 24）
+            - 目标系统：Android 14（API 34）
+            - APK 使用 Android debug 签名，适合直接安装测试
+          files: dist/GaoshuTiku-2.0.apk
+          fail_on_unmatched_files: true
+          make_latest: true
+
