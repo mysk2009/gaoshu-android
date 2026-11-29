@@ -31,6 +31,8 @@ jobs:
 
       - name: Set up Android command-line tools
         uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
 
       - name: Install Android SDK packages
         run: |
@@ -65,15 +67,11 @@ jobs:
           repository: mysk2009/gaoshu-download
           token: ${{ secrets.RELEASE_TOKEN }}
           tag_name: v2.0-android
-          name: 高数题库 Android 2.0
+          name: 楂樻暟棰樺簱 Android 2.0
           body: |
-            高数题库 Android WebView 壳 2.0。
-
-            - 包名：`com.mysk2009.gaoshutiku`
-            - 最低系统：Android 7.0（API 24）
-            - 目标系统：Android 14（API 34）
-            - APK 使用 Android debug 签名，适合直接安装测试
+            楂樻暟棰樺簱 Android WebView 澹?2.0銆?
+            - 鍖呭悕锛歚com.mysk2009.gaoshutiku`
+            - 鏈€浣庣郴缁燂細Android 7.0锛圓PI 24锛?            - 鐩爣绯荤粺锛欰ndroid 14锛圓PI 34锛?            - APK 浣跨敤 Android debug 绛惧悕锛岄€傚悎鐩存帴瀹夎娴嬭瘯
           files: dist/GaoshuTiku-2.0.apk
           fail_on_unmatched_files: true
           make_latest: true
-
