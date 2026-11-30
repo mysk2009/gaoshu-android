@@ -10,8 +10,8 @@ android {
         applicationId "com.mysk2009.gaoshutiku"
         minSdk 24
         targetSdk 34
-        versionCode 20
-        versionName "2.0"
+        versionCode 21
+        versionName "2.1"
     }
 
     buildTypes {
@@ -27,4 +27,3 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
-

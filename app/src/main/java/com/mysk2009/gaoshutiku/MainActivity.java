@@ -14,6 +14,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.provider.MediaStore;
+import android.util.Log;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -22,10 +23,13 @@ import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.MimeTypeMap;
+import android.webkit.ServiceWorkerClient;
+import android.webkit.ServiceWorkerController;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -35,13 +39,18 @@ import android.widget.Toast;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
+import java.io.File;
 import java.io.OutputStream;
 import java.net.URLDecoder;
+import java.util.Collections;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
+    private static final String TAG = "GaoshuTikuApp";
     private static final String HOME_URL = "https://gaoshu-mobile.onrender.com";
     private static final String HOME_HOST = "gaoshu-mobile.onrender.com";
+    private static final String APP_WEBVIEW_DATA_DIRECTORY = "app_webview";
+    private static final String SERVICE_WORKER_DIRECTORY = "Service Worker";
     private static final int REQUEST_SAVE_DOCUMENT = 1001;
     private static final int REQUEST_FILE_CHOOSER = 1002;
     private static final long EXIT_CONFIRM_WINDOW_MS = 2000L;
@@ -59,6 +68,8 @@ public class MainActivity extends Activity {
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         configureEdgeToEdge();
 
+        clearServiceWorkerStorage();
+
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
 
@@ -71,9 +82,10 @@ public class MainActivity extends Activity {
         ));
         setContentView(root);
 
+        webView.clearCache(true);
         configureWebView();
         installBackHandler();
-        webView.loadUrl(HOME_URL);
+        loadHomeWithNoCache();
     }
 
     private void configureEdgeToEdge() {
@@ -104,6 +116,23 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setUserAgentString(
+                settings.getUserAgentString() + " GaoshuTikuApp/2.1"
+        );
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            ServiceWorkerController.getInstance().setServiceWorkerClient(
+                    new ServiceWorkerClient() {
+                        @Override
+                        public WebResourceResponse shouldInterceptRequest(
+                                WebResourceRequest request
+                        ) {
+                            // Keep Service Worker requests on WebView's normal network path.
+                            return null;
+                        }
+                    }
+            );
+        }
 
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
@@ -156,6 +185,45 @@ public class MainActivity extends Activity {
                 handleDownload(url, userAgent, contentDisposition, mimeType);
             }
         });
+    }
+
+    private void clearServiceWorkerStorage() {
+        File appWebViewDirectory = new File(
+                getDataDir(),
+                APP_WEBVIEW_DATA_DIRECTORY
+        );
+        // Only Service Worker data is removed. Local Storage and IndexedDB are
+        // sibling profile directories and remain untouched by this cleanup.
+        deleteTree(new File(
+                new File(appWebViewDirectory, "Default"),
+                SERVICE_WORKER_DIRECTORY
+        ));
+        deleteTree(new File(appWebViewDirectory, SERVICE_WORKER_DIRECTORY));
+    }
+
+    private void deleteTree(File target) {
+        if (target == null || !target.exists()) {
+            return;
+        }
+        File[] children = target.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                deleteTree(child);
+            }
+        }
+        if (!target.delete()) {
+            Log.w(TAG, "Unable to delete stale Service Worker data: " + target);
+        }
+    }
+
+    private void loadHomeWithNoCache() {
+        WebSettings settings = webView.getSettings();
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        webView.loadUrl(
+                HOME_URL,
+                Collections.singletonMap("Cache-Control", "no-cache")
+        );
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
     }
 
     private boolean handleNavigation(Uri uri) {
